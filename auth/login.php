@@ -57,7 +57,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         * { box-sizing: border-box; }
         body {
             font-family: 'Prompt', 'Inter', sans-serif;
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            background:
+                linear-gradient(180deg, rgba(247, 249, 255, 0.22), rgba(247, 249, 255, 0.14)),
+                url('<?= BASE_URL ?>/assets/img/school-bg.jpg') center center / cover no-repeat fixed,
+                #eff6ff;
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -71,7 +74,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             max-width: 420px;
             background: #ffffff;
             border-radius: 16px;
-            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.22);
             overflow: hidden;
         }
 
