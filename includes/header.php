@@ -303,10 +303,6 @@ $role_names = [
                class="sidebar-item <?= $current_page==='manage_buildings.php' ? 'active':'' ?>">
                  จัดการข้อมูลอาคาร / ตึก
             </a>
-            <a href="<?= BASE_URL ?>/admin/manage_notifications.php"
-               class="sidebar-item <?= $current_page==='manage_notifications.php' ? 'active':'' ?>">
-                 แจ้งเตือน LINE / Email
-            </a>
             <a href="<?= BASE_URL ?>/teacher/profile.php"
                class="sidebar-item <?= $current_page==='profile.php' ? 'active':'' ?>">
                  ข้อมูลส่วนตัว

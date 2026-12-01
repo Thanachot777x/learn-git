@@ -20,7 +20,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $uid           = (int) $_SESSION['user_id'];
     $fullname      = trim($_POST['fullname'] ?? '');
     $email         = trim($_POST['email'] ?? '');
-    $line_user_id  = trim($_POST['line_user_id'] ?? '');
     $department_id = !empty($_POST['department']) ? (int) $_POST['department'] : null;
     $position_id   = !empty($_POST['position_id']) ? (int) $_POST['position_id'] : null;
 
@@ -62,14 +61,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         if ($email_taken) {
             $error = "อีเมล '{$email}' ถูกใช้งานโดยผู้ใช้คนอื่นแล้ว";
         } elseif ($error === '') {
-            $pdo->prepare("UPDATE users SET fullname = ?, email = ?, department_id = ?, position_id = ?, avatar = ?, line_user_id = ? WHERE id = ?")
+            $pdo->prepare("UPDATE users SET fullname = ?, email = ?, department_id = ?, position_id = ?, avatar = ? WHERE id = ?")
                 ->execute([
                     $fullname,
                     $email !== '' ? $email : null,
                     $department_id,
                     $position_id,
                     $new_avatar,
-                    $line_user_id !== '' ? $line_user_id : null,
                     $uid
                 ]);
 
@@ -173,17 +171,10 @@ $role_text = [
                         <input type="text" name="fullname" class="form-control"
                                value="<?= htmlspecialchars($user['fullname']) ?>" required>
                     </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">อีเมล <span class="text-muted fw-normal small">(รับแจ้งเตือนงานซ่อม)</span></label>
-                            <input type="email" name="email" class="form-control"
-                                   value="<?= htmlspecialchars($user['email'] ?? '') ?>">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">LINE User ID <span class="text-muted fw-normal small">(ถ้ามี)</span></label>
-                            <input type="text" name="line_user_id" class="form-control" placeholder="เช่น U1234abcd..."
-                                   value="<?= htmlspecialchars($user['line_user_id'] ?? '') ?>">
-                        </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">อีเมล</label>
+                        <input type="email" name="email" class="form-control"
+                               value="<?= htmlspecialchars($user['email'] ?? '') ?>">
                     </div>
 
                     <!-- กลุ่มสาระ + ตำแหน่ง/หน้าที่ (อยู่ข้างกัน) -->

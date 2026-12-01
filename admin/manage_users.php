@@ -21,7 +21,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     $phone            = trim($_POST['phone'] ?? '');
     $position_id      = !empty($_POST['position_id']) ? (int) $_POST['position_id'] : null;
     $department       = trim($_POST['department'] ?? '');
-    $line_user_id     = trim($_POST['line_user_id'] ?? '');
     $role             = $_POST['role'] ?? '';
     $valid_roles = ['teacher', 'technician', 'admin'];
 
@@ -60,14 +59,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
 
                 $pdo->prepare("
                     INSERT INTO users
-                    (username, password, fullname, email, phone, avatar, line_user_id, department_id, position_id, role)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (username, password, fullname, email, phone, avatar, department_id, position_id, role)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ")->execute([
                     $username, $hashed, $fullname,
                     $email !== '' ? $email : null,
                     $phone,
                     $avatar_path,
-                    $line_user_id !== '' ? $line_user_id : null,
                     $department_id,
                     $position_id,
                     $role
@@ -109,7 +107,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edit_user'])) {
     $fullname    = trim($_POST['fullname'] ?? '');
     $email       = trim($_POST['email'] ?? '');
     $phone       = trim($_POST['phone'] ?? '');
-    $line_user_id = trim($_POST['line_user_id'] ?? '');
     $position_id = !empty($_POST['position_id']) ? (int) $_POST['position_id'] : null;
     $department  = trim($_POST['department'] ?? '');
     $role        = $_POST['role'] ?? '';
@@ -149,14 +146,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edit_user'])) {
 
                 $pdo->prepare("
                     UPDATE users
-                    SET fullname = ?, email = ?, phone = ?, avatar = ?, line_user_id = ?, department_id = ?, position_id = ?, role = ?
+                    SET fullname = ?, email = ?, phone = ?, avatar = ?, department_id = ?, position_id = ?, role = ?
                     WHERE id = ?
                 ")->execute([
                     $fullname,
                     $email !== '' ? $email : null,
                     $phone,
                     $newAvatar,
-                    $line_user_id !== '' ? $line_user_id : null,
                     $department_id,
                     $position_id,
                     $role,
@@ -347,15 +343,9 @@ tr:hover td { background: #f9fafb; }
                     </select>
                 </div>
             </div>
-            <div class="form-grid" style="margin-bottom:14px;">
-                <div>
-                    <label class="form-label">รูปโปรไฟล์ (ไม่บังคับ)</label>
-                    <input type="file" name="avatar" class="form-input" accept="image/jpeg,image/png,image/gif,image/webp">
-                </div>
-                <div>
-                    <label class="form-label">LINE User ID (ไม่บังคับ)</label>
-                    <input type="text" name="line_user_id" class="form-input" placeholder="เช่น U1234abcd...">
-                </div>
+            <div style="margin-bottom:14px;">
+                <label class="form-label">รูปโปรไฟล์ (ไม่บังคับ)</label>
+                <input type="file" name="avatar" class="form-input" accept="image/jpeg,image/png,image/gif,image/webp">
             </div>
             <div class="btn-actions" style="margin-top:0;">
                 <button type="submit" name="add_user" class="btn-save">
@@ -452,7 +442,6 @@ tr:hover td { background: #f9fafb; }
                                     data-department="<?= (int)($u['department_id'] ?? 0) ?>"
                                     data-role="<?= htmlspecialchars($u['role']) ?>"
                                     data-avatar="<?= htmlspecialchars($u['avatar'] ?? '') ?>"
-                                    data-line="<?= htmlspecialchars($u['line_user_id'] ?? '') ?>"
                                     title="แก้ไขข้อมูล">
                                 <i class="bi bi-pencil"></i>
                             </button>
@@ -551,10 +540,6 @@ tr:hover td { background: #f9fafb; }
                             </select>
                         </div>
                     </div>
-                    <div>
-                        <label class="form-label">LINE User ID (ไม่บังคับ)</label>
-                        <input type="text" name="line_user_id" id="editLineId" class="form-input" placeholder="เช่น U1234abcd...">
-                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
@@ -612,7 +597,6 @@ document.getElementById('modalEditUser').addEventListener('show.bs.modal', e => 
     const deptId = btn.getAttribute('data-department');
     document.getElementById('editDepartment').value = (deptId === '0') ? '' : deptId;
     document.getElementById('editRole').value = btn.getAttribute('data-role');
-    document.getElementById('editLineId').value = btn.getAttribute('data-line') || '';
     const av = btn.getAttribute('data-avatar') || '';
     const avBox = document.getElementById('editAvatarPreview');
     const fname = btn.getAttribute('data-fullname') || '?';

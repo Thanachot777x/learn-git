@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_ticket'])) {
                     if ($assigned_to && $assigned_to !== $old_ticket['assigned_to']) {
                         addNotification($pdo, $assigned_to, "คุณได้รับการมอบหมายงานใหม่ ({$t_info['ticket_no']})", "ผู้ดูแลระบบมอบหมายงานให้คุณดูแล", BASE_URL . "/technician/update_ticket.php?id={$ticket_id}", $ticket_id);
                     }
-                    addNotification($pdo, $t_info['user_id'], "อัปเดต Ticket ({$t_info['ticket_no']})", "ผู้ดูแลระบบได้อัปเดตข้อมูล Ticket ของคุณแล้ว", BASE_URL . "/employee/view_ticket.php?id={$ticket_id}", $ticket_id);
+                    addNotification($pdo, $t_info['user_id'], "อัปเดต Ticket ({$t_info['ticket_no']})", "ผู้ดูแลระบบได้อัปเดตข้อมูล Ticket ของคุณแล้ว", BASE_URL . "/teacher/view_ticket.php?id={$ticket_id}", $ticket_id);
                 }
             }
 
