@@ -251,6 +251,10 @@ $role_names = [
                class="sidebar-item <?= $current_page==='submit_ticket.php' ? 'active':'' ?>">
                  แจ้งปัญหา
             </a>
+            <a href="<?= BASE_URL ?>/teacher/help_guide.php"
+               class="sidebar-item <?= $current_page==='help_guide.php' ? 'active':'' ?>">
+                 คู่มือแก้ปัญหาเบื้องต้น
+            </a>
             <a href="<?= BASE_URL ?>/teacher/profile.php"
                class="sidebar-item <?= $current_page==='profile.php' ? 'active':'' ?>">
                 ข้อมูลส่วนตัว

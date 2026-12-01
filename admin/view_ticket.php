@@ -75,10 +75,10 @@ $priority_badge = [
 ];
 
 $category_label = [
-    'hardware' => 'ฮาร์ดแวร์ (Hardware)',
-    'software' => 'ซอฟต์แวร์ (Software)',
-    'network'  => 'เครือข่าย (Network)',
-    'other'    => 'อื่นๆ / ไม่ระบุ'
+    'hardware' => 'ตัวเครื่อง / อุปกรณ์เสีย',
+    'software' => 'โปรแกรม / ระบบมีปัญหา',
+    'network'  => 'อินเทอร์เน็ต / Wi-Fi มีปัญหา',
+    'other'    => 'ไม่แน่ใจ / อาการอื่นๆ'
 ];
 
 $role_label = [

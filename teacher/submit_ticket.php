@@ -13,15 +13,17 @@ if (isset($_SESSION['flash_success'])) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrfToken();
-    $description = trim($_POST['description'] ?? '');
-    $category    = $_POST['category'] ?? 'other';
-    $device_type = trim($_POST['device_type'] ?? '');
-    $device_name = trim($_POST['device_name'] ?? '');
-    $serial_no   = trim($_POST['serial_no'] ?? '');
-    $priority    = $_POST['priority'] ?? 'medium';
-    $building    = trim($_POST['building'] ?? '');
-    $floor       = trim($_POST['floor'] ?? '');
-    $room        = trim($_POST['room'] ?? '');
+    $description          = trim($_POST['description'] ?? '');
+    $category             = $_POST['category'] ?? 'other';
+    $device_type          = trim($_POST['device_type'] ?? '');
+    $device_type_other    = trim($_POST['device_type_other'] ?? '');
+    $is_other_device_type = ($device_type === 'อื่นๆ');
+    $device_name          = trim($_POST['device_name'] ?? '');
+    $serial_no            = trim($_POST['serial_no'] ?? '');
+    $priority             = $_POST['priority'] ?? 'medium';
+    $building             = trim($_POST['building'] ?? '');
+    $floor                = trim($_POST['floor'] ?? '');
+    $room                 = trim($_POST['room'] ?? '');
 
     $valid_categories = ['hardware', 'software', 'network', 'other'];
     if (!in_array($category, $valid_categories)) {
@@ -35,6 +37,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($description) || empty($building)) {
         $error = 'กรุณากรอกรายละเอียดปัญหา และเลือกอาคาร/สถานที่';
+    } elseif ($is_other_device_type && $device_type_other === '') {
+        $error = 'กรุณาระบุประเภทอุปกรณ์เพิ่มเติม เมื่อเลือก "อื่นๆ"';
     } else {
         // กำหนดค่าเริ่มต้นสำหรับช่องที่ไม่จำเป็น/ผู้ใช้ทั่วไปไม่ทราบ
         if (empty($device_type)) { $device_type = 'อุปกรณ์ทั่วไป'; }
@@ -84,19 +88,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (empty($error)) {
-            $title = ($device_type !== 'อุปกรณ์ทั่วไป' ? $device_type : 'แจ้งปัญหาซ่อม')
-                . ($device_name !== 'ไม่ระบุชื่ออุปกรณ์' ? ': ' . $device_name : '');
+            $device_type_id     = null;
+            $stored_device_type = null;
 
-            // แปลงชื่อประเภทอุปกรณ์เป็น ID
-            $device_type_id = null;
-            if ($device_type !== 'อุปกรณ์ทั่วไป') {
+            if ($is_other_device_type) {
+                $custom_type        = mb_substr($device_type_other, 0, 90, 'UTF-8');
+                $stored_device_type = 'อื่นๆ (' . $custom_type . ')';
+                $title_type         = $stored_device_type;
+            } elseif ($device_type !== 'อุปกรณ์ทั่วไป') {
+                $stored_device_type = mb_substr($device_type, 0, 100, 'UTF-8');
+                $title_type         = $device_type;
+                // แปลงชื่อประเภทอุปกรณ์เป็น ID
                 $stmt = $pdo->prepare("SELECT id FROM device_types WHERE name = ? LIMIT 1");
                 $stmt->execute([$device_type]);
                 $result = $stmt->fetchColumn();
                 if ($result !== false) {
                     $device_type_id = (int) $result;
                 }
+            } else {
+                $title_type = 'แจ้งปัญหาซ่อม';
             }
+
+            $title = $title_type . ($device_name !== 'ไม่ระบุชื่ออุปกรณ์' ? ': ' . $device_name : '');
 
             // แปลงชื่ออาคารเป็น building_id
             $stmt = $pdo->prepare("SELECT id FROM buildings WHERE name = ? LIMIT 1");
@@ -112,9 +125,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt = $pdo->prepare("
                     INSERT INTO tickets
                     (ticket_no, user_id, title, description, image_path,
-                     category, device_type_id, device_name, serial_no,
+                     category, device_type_id, device_type, device_name, serial_no,
                      priority, building_id, floor, room)
-                    VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
                 $stmt->execute([
                     $_SESSION['user_id'],
@@ -123,6 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $image_path,
                     $category,
                     $device_type_id,
+                    $stored_device_type,
                     $device_name,
                     $serial_no,
                     $priority,
@@ -164,6 +178,11 @@ $buildings = $pdo->query(
     "SELECT name FROM buildings ORDER BY name"
 )->fetchAll(PDO::FETCH_COLUMN);
 
+$prefill_category    = $_POST['category'] ?? ($_GET['category'] ?? 'other');
+if (!in_array($prefill_category, ['hardware', 'software', 'network', 'other'], true)) {
+    $prefill_category = 'other';
+}
+$prefill_device_type = $_POST['device_type'] ?? ($_GET['device_type'] ?? '');
 ?>
 <?php require_once __DIR__ . '/../includes/header.php'; ?>
 
@@ -226,6 +245,13 @@ $buildings = $pdo->query(
 <p class="page-title"><i class="bi bi-plus-circle me-2" style="color:#3b82f6;"></i>แจ้งปัญหา / แจ้งซ่อม</p>
 <p class="page-sub">กรอกรายละเอียดปัญหาที่พบ ช่อง <span style="color:#ef4444;">*</span> จำเป็นต้องกรอก นอกนั้นใส่ได้เท่าที่ทราบ</p>
 
+<div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; border-radius:10px; padding:11px 16px; font-size:13px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+    <span><i class="bi bi-lightbulb-fill me-2" style="color:#2563eb;"></i>ปัญหาที่พบบ่อยในห้องเรียนและสำนักงานอาจแก้ไขได้เองใน 1 นาที</span>
+    <a href="<?= BASE_URL ?>/teacher/help_guide.php" style="color:#1d4ed8; font-weight:600; text-decoration:none;">
+        เปิดดูคู่มือแก้ปัญหาเบื้องต้น <i class="bi bi-arrow-right"></i>
+    </a>
+</div>
+
 <?php if ($success): ?>
 <div class="alert-ok"><i class="bi bi-check-circle-fill"></i><?= htmlspecialchars($success) ?></div>
 <?php endif; ?>
@@ -257,10 +283,10 @@ $buildings = $pdo->query(
             <div>
                 <label class="f-label">หมวดหมู่ปัญหา</label>
                 <select name="category" class="f-select">
-                    <option value="other" <?= (($_POST['category'] ?? '') === 'other') ? 'selected' : '' ?>>ไม่แน่ใจ / อื่นๆ</option>
-                    <option value="hardware" <?= (($_POST['category'] ?? '') === 'hardware') ? 'selected' : '' ?>>ฮาร์ดแวร์ (เครื่องพัง ชำรุด)</option>
-                    <option value="software" <?= (($_POST['category'] ?? '') === 'software') ? 'selected' : '' ?>>ซอฟต์แวร์ (โปรแกรม ระบบ)</option>
-                    <option value="network" <?= (($_POST['category'] ?? '') === 'network') ? 'selected' : '' ?>>เครือข่าย (เน็ต WiFi)</option>
+                    <option value="other" <?= ($prefill_category === 'other') ? 'selected' : '' ?>>ไม่แน่ใจ / อาการอื่นๆ</option>
+                    <option value="hardware" <?= ($prefill_category === 'hardware') ? 'selected' : '' ?>>ตัวเครื่อง / อุปกรณ์เสีย (เปิดไม่ติด, ชำรุด, ภาพไม่ออก)</option>
+                    <option value="software" <?= ($prefill_category === 'software') ? 'selected' : '' ?>>โปรแกรม / ระบบมีปัญหา (ค้าง, Error, เข้าระบบไม่ได้)</option>
+                    <option value="network" <?= ($prefill_category === 'network') ? 'selected' : '' ?>>อินเทอร์เน็ต / Wi-Fi มีปัญหา (ต่อไม่ได้, ช้า, หลุดบ่อย)</option>
                 </select>
             </div>
             <div>
@@ -301,12 +327,19 @@ $buildings = $pdo->query(
         <div class="form-grid-3">
             <div>
                 <label class="f-label">ประเภทอุปกรณ์ <span class="opt">(ไม่บังคับ)</span></label>
-                <select name="device_type" class="f-select">
+                <select name="device_type" id="deviceTypeSelect" class="f-select">
                     <option value="">ไม่ทราบ / ไม่ระบุ</option>
                     <?php foreach ($device_types as $dt): ?>
-                    <option value="<?= htmlspecialchars($dt) ?>" <?= (($_POST['device_type'] ?? '') === $dt) ? 'selected' : '' ?>><?= htmlspecialchars($dt) ?></option>
+                    <option value="<?= htmlspecialchars($dt) ?>" <?= ($prefill_device_type === $dt) ? 'selected' : '' ?>><?= htmlspecialchars($dt) ?></option>
                     <?php endforeach; ?>
                 </select>
+                <div id="deviceTypeOtherWrap" style="display: <?= ($prefill_device_type === 'อื่นๆ') ? 'block' : 'none' ?>; margin-top: 10px;">
+                    <label class="f-label">ระบุประเภทอุปกรณ์ <span class="req">*</span></label>
+                    <input type="text" name="device_type_other" id="deviceTypeOtherInput" class="f-input"
+                           maxlength="90"
+                           placeholder="เช่น เครื่องถ่ายเอกสาร, UPS, ปลั๊กพ่วง..."
+                           value="<?= htmlspecialchars($_POST['device_type_other'] ?? '') ?>">
+                </div>
             </div>
             <div>
                 <label class="f-label">ชื่อ/รุ่นอุปกรณ์ <span class="opt">(ไม่บังคับ)</span></label>
@@ -397,6 +430,30 @@ function removeImage() {
     preview.src = '';
     wrap.style.display = 'none';
     zone.style.display = 'block';
+}
+
+const deviceTypeSelect     = document.getElementById('deviceTypeSelect');
+const deviceTypeOtherWrap  = document.getElementById('deviceTypeOtherWrap');
+const deviceTypeOtherInput = document.getElementById('deviceTypeOtherInput');
+
+function toggleDeviceTypeOther(shouldFocus = false) {
+    if (!deviceTypeSelect || !deviceTypeOtherWrap || !deviceTypeOtherInput) return;
+    const isOther = deviceTypeSelect.value === 'อื่นๆ';
+    deviceTypeOtherWrap.style.display = isOther ? 'block' : 'none';
+    deviceTypeOtherInput.required = isOther;
+    if (!isOther) {
+        deviceTypeOtherInput.value = '';
+    } else if (shouldFocus) {
+        deviceTypeOtherInput.focus();
+    }
+}
+
+if (deviceTypeSelect) {
+    deviceTypeSelect.addEventListener('change', () => toggleDeviceTypeOther(true));
+    toggleDeviceTypeOther(false);
+    deviceTypeSelect.form?.addEventListener('reset', () => {
+        setTimeout(() => toggleDeviceTypeOther(false), 0);
+    });
 }
 </script>
 
