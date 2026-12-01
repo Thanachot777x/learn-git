@@ -21,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     $phone            = trim($_POST['phone'] ?? '');
     $position_id      = !empty($_POST['position_id']) ? (int) $_POST['position_id'] : null;
     $department       = trim($_POST['department'] ?? '');
+    $line_user_id     = trim($_POST['line_user_id'] ?? '');
     $role             = $_POST['role'] ?? '';
     $valid_roles = ['teacher', 'technician', 'admin'];
 
@@ -38,25 +39,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             $email_exists = $cmail->fetchColumn() > 0;
         }
 
+        $avatar_path = null;
         if ($check->fetchColumn() > 0) {
             $error = "ชื่อผู้ใช้ '{$username}' มีอยู่แล้ว";
         } elseif ($email_exists) {
             $error = "อีเมล '{$email}' ถูกใช้งานโดยผู้ใช้คนอื่นแล้ว";
         } else {
-            $hashed = password_hash($password, PASSWORD_DEFAULT);
-            $department_id = !empty($_POST['department'])
-                ? (int) $_POST['department']
-                : null;
+            if (!empty($_FILES['avatar']['name'])) {
+                $uploadErr   = null;
+                $avatar_path = uploadUserAvatar($_FILES['avatar'], $uploadErr);
+                if ($avatar_path === null) {
+                    $error = $uploadErr;
+                }
+            }
+            if ($error === '') {
+                $hashed = password_hash($password, PASSWORD_DEFAULT);
+                $department_id = !empty($_POST['department'])
+                    ? (int) $_POST['department']
+                    : null;
 
-            $pdo->prepare("
-                INSERT INTO users
-                (username, password, fullname, email, phone, department_id, position_id, role)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ")->execute([
-                $username, $hashed, $fullname, $email, $phone, $department_id,
-                $position_id, $role
-            ]);
-            $success = "เพิ่มผู้ใช้ '{$username}' เรียบร้อยแล้ว";
+                $pdo->prepare("
+                    INSERT INTO users
+                    (username, password, fullname, email, phone, avatar, line_user_id, department_id, position_id, role)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ")->execute([
+                    $username, $hashed, $fullname,
+                    $email !== '' ? $email : null,
+                    $phone,
+                    $avatar_path,
+                    $line_user_id !== '' ? $line_user_id : null,
+                    $department_id,
+                    $position_id,
+                    $role
+                ]);
+                $success = "เพิ่มผู้ใช้ '{$username}' เรียบร้อยแล้ว";
+            }
         }
     }
 }
@@ -88,13 +105,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_password'])) {
 
 // แก้ไขข้อมูลผู้ใช้
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edit_user'])) {
-    $user_id    = (int) $_POST['user_id'];
-    $fullname   = trim($_POST['fullname'] ?? '');
-    $email      = trim($_POST['email'] ?? '');
-    $phone      = trim($_POST['phone'] ?? '');
+    $user_id     = (int) $_POST['user_id'];
+    $fullname    = trim($_POST['fullname'] ?? '');
+    $email       = trim($_POST['email'] ?? '');
+    $phone       = trim($_POST['phone'] ?? '');
+    $line_user_id = trim($_POST['line_user_id'] ?? '');
     $position_id = !empty($_POST['position_id']) ? (int) $_POST['position_id'] : null;
-    $department = trim($_POST['department'] ?? '');
-    $role       = $_POST['role'] ?? '';
+    $department  = trim($_POST['department'] ?? '');
+    $role        = $_POST['role'] ?? '';
     $valid_roles = ['teacher', 'technician', 'admin'];
 
     if (empty($fullname) || !in_array($role, $valid_roles)) {
@@ -109,19 +127,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edit_user'])) {
         if ($email_taken) {
             $error = "อีเมล '{$email}' ถูกใช้งานโดยผู้ใช้คนอื่นแล้ว";
         } else {
-            $department_id = !empty($_POST['department'])
-                ? (int) $_POST['department']
-                : null;
+            $curStmt = $pdo->prepare("SELECT avatar FROM users WHERE id = ?");
+            $curStmt->execute([$user_id]);
+            $curAvatar = $curStmt->fetchColumn() ?: null;
+            $newAvatar = $curAvatar;
 
-            $pdo->prepare("
-                UPDATE users
-                SET fullname = ?, email = ?, phone = ?, department_id = ?, position_id = ?, role = ?
-                WHERE id = ?
-            ")->execute([
-                $fullname, $email, $phone, $department_id,
-                $position_id, $role, $user_id
-            ]);
-            $success = 'แก้ไขข้อมูลผู้ใช้เรียบร้อยแล้ว';
+            if (!empty($_FILES['avatar']['name'])) {
+                $uploadErr = null;
+                $uploaded  = uploadUserAvatar($_FILES['avatar'], $uploadErr, $curAvatar);
+                if ($uploaded === null) {
+                    $error = $uploadErr;
+                } else {
+                    $newAvatar = $uploaded;
+                }
+            }
+
+            if ($error === '') {
+                $department_id = !empty($_POST['department'])
+                    ? (int) $_POST['department']
+                    : null;
+
+                $pdo->prepare("
+                    UPDATE users
+                    SET fullname = ?, email = ?, phone = ?, avatar = ?, line_user_id = ?, department_id = ?, position_id = ?, role = ?
+                    WHERE id = ?
+                ")->execute([
+                    $fullname,
+                    $email !== '' ? $email : null,
+                    $phone,
+                    $newAvatar,
+                    $line_user_id !== '' ? $line_user_id : null,
+                    $department_id,
+                    $position_id,
+                    $role,
+                    $user_id
+                ]);
+                if ($user_id === (int)$_SESSION['user_id']) {
+                    $_SESSION['fullname'] = $fullname;
+                    $_SESSION['avatar']   = $newAvatar;
+                }
+                $success = 'แก้ไขข้อมูลผู้ใช้เรียบร้อยแล้ว';
+            }
         }
     }
 }
@@ -193,7 +239,7 @@ th { padding: 9px 16px; text-align: left; font-weight: 500; font-size: 11px; col
 td { padding: 12px 16px; border-top: 1px solid #f3f4f6; vertical-align: middle; }
 tr:hover td { background: #f9fafb; }
 .user-cell { display: flex; align-items: center; gap: 10px; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
 .avatar.tech { background: #dcfce7; color: #166534; }
 .avatar.adm { background: #fef3c7; color: #92400e; }
 .avatar.mgr { background: #ede9fe; color: #5b21b6; }
@@ -229,7 +275,7 @@ tr:hover td { background: #f9fafb; }
         <span>เพิ่มผู้ใช้งานใหม่</span>
     </div>
     <div class="section-body">
-        <form method="POST">
+        <form method="POST" enctype="multipart/form-data">
             <?= csrfInput() ?>
             <div class="form-grid" style="margin-bottom:14px;">
                 <div>
@@ -283,9 +329,9 @@ tr:hover td { background: #f9fafb; }
                     </select>
                 </div>
                 <div>
-                    <label class="form-label">แผนก</label>
+                    <label class="form-label">กลุ่มสาระการเรียนรู้</label>
                     <select name="department" class="form-select">
-                        <option value="">-- เลือกแผนก --</option>
+                        <option value="">-- เลือกกลุ่มสาระการเรียนรู้ --</option>
                         <?php foreach ($departments as $d): ?>
                         <option value="<?= (int)$d['id'] ?>"><?= htmlspecialchars($d['name']) ?></option>
                         <?php endforeach; ?>
@@ -299,6 +345,16 @@ tr:hover td { background: #f9fafb; }
                         <option value="technician">ช่าง</option>
                         <option value="admin">ผู้ดูแลระบบ</option>
                     </select>
+                </div>
+            </div>
+            <div class="form-grid" style="margin-bottom:14px;">
+                <div>
+                    <label class="form-label">รูปโปรไฟล์ (ไม่บังคับ)</label>
+                    <input type="file" name="avatar" class="form-input" accept="image/jpeg,image/png,image/gif,image/webp">
+                </div>
+                <div>
+                    <label class="form-label">LINE User ID (ไม่บังคับ)</label>
+                    <input type="text" name="line_user_id" class="form-input" placeholder="เช่น U1234abcd...">
                 </div>
             </div>
             <div class="btn-actions" style="margin-top:0;">
@@ -341,7 +397,7 @@ tr:hover td { background: #f9fafb; }
                     <th>อีเมล</th>
                     <th>เบอร์โทร</th>
                     <th>ตำแหน่ง/หน้าที่</th>
-                    <th>แผนก</th>
+                    <th>กลุ่มสาระการเรียนรู้</th>
                     <th>Role</th>
                     <th>สถานะ</th>
                     <th>วันที่สร้าง</th>
@@ -364,7 +420,7 @@ tr:hover td { background: #f9fafb; }
                     <td style="color:#9ca3af; font-size:12px;"><?= $i + 1 ?></td>
                     <td>
                         <div class="user-cell">
-                            <div class="avatar <?= $r_map ?>"><?= $initials ?></div>
+                            <div class="avatar <?= $r_map ?>"><?= renderAvatarContent($u['avatar'] ?? null, htmlspecialchars($initials)) ?></div>
                             <div>
                                 <div class="u-name"><?= htmlspecialchars($u['fullname']) ?></div>
                                 <div class="u-code"><?= htmlspecialchars($u['username']) ?></div>
@@ -395,6 +451,8 @@ tr:hover td { background: #f9fafb; }
                                     data-position="<?= (int)($u['position_id'] ?? 0) ?>"
                                     data-department="<?= (int)($u['department_id'] ?? 0) ?>"
                                     data-role="<?= htmlspecialchars($u['role']) ?>"
+                                    data-avatar="<?= htmlspecialchars($u['avatar'] ?? '') ?>"
+                                    data-line="<?= htmlspecialchars($u['line_user_id'] ?? '') ?>"
                                     title="แก้ไขข้อมูล">
                                 <i class="bi bi-pencil"></i>
                             </button>
@@ -438,10 +496,17 @@ tr:hover td { background: #f9fafb; }
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form method="POST">
+            <form method="POST" enctype="multipart/form-data">
                 <?= csrfInput() ?>
                 <div class="modal-body">
                     <input type="hidden" name="user_id" id="editUid">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div id="editAvatarPreview" class="avatar" style="width:54px;height:54px;font-size:16px;">?</div>
+                        <div style="flex:1;">
+                            <label class="form-label">เปลี่ยนรูปโปรไฟล์ (ไม่บังคับ)</label>
+                            <input type="file" name="avatar" id="editAvatarInput" class="form-input" accept="image/jpeg,image/png,image/gif,image/webp">
+                        </div>
+                    </div>
                     <div class="form-grid" style="margin-bottom:14px;">
                         <div>
                             <label class="form-label">ชื่อ-นามสกุล</label>
@@ -467,11 +532,11 @@ tr:hover td { background: #f9fafb; }
                             </select>
                         </div>
                     </div>
-                    <div class="form-grid">
+                    <div class="form-grid" style="margin-bottom:14px;">
                         <div>
-                            <label class="form-label">แผนก</label>
+                            <label class="form-label">กลุ่มสาระการเรียนรู้</label>
                             <select name="department" id="editDepartment" class="form-select">
-                                <option value="">-- เลือกแผนก --</option>
+                                <option value="">-- เลือกกลุ่มสาระการเรียนรู้ --</option>
                                 <?php foreach ($departments as $d): ?>
                                 <option value="<?= (int)$d['id'] ?>"><?= htmlspecialchars($d['name']) ?></option>
                                 <?php endforeach; ?>
@@ -485,6 +550,10 @@ tr:hover td { background: #f9fafb; }
                                 <option value="admin">ผู้ดูแลระบบ</option>
                             </select>
                         </div>
+                    </div>
+                    <div>
+                        <label class="form-label">LINE User ID (ไม่บังคับ)</label>
+                        <input type="text" name="line_user_id" id="editLineId" class="form-input" placeholder="เช่น U1234abcd...">
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -543,6 +612,27 @@ document.getElementById('modalEditUser').addEventListener('show.bs.modal', e => 
     const deptId = btn.getAttribute('data-department');
     document.getElementById('editDepartment').value = (deptId === '0') ? '' : deptId;
     document.getElementById('editRole').value = btn.getAttribute('data-role');
+    document.getElementById('editLineId').value = btn.getAttribute('data-line') || '';
+    const av = btn.getAttribute('data-avatar') || '';
+    const avBox = document.getElementById('editAvatarPreview');
+    const fname = btn.getAttribute('data-fullname') || '?';
+    if (av) {
+        avBox.innerHTML = `<img src="<?= htmlspecialchars(BASE_URL) ?>/${av.replace(/^\/+/, '')}" style="width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;">`;
+    } else {
+        avBox.textContent = fname.slice(0, 2);
+    }
+    const avIn = document.getElementById('editAvatarInput');
+    if (avIn) avIn.value = '';
+});
+
+document.getElementById('editAvatarInput')?.addEventListener('change', function () {
+    const file = this.files && this.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        document.getElementById('editAvatarPreview').innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;">`;
+    };
+    reader.readAsDataURL(file);
 });
 
 function togglePwd(inputId, btn) {

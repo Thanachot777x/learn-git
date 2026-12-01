@@ -68,7 +68,7 @@ if ($search) {
 }
 
 $sql = "
-   SELECT t.*, u.fullname AS reporter, d.name AS department, u2.fullname AS technician
+   SELECT t.*, u.fullname AS reporter, COALESCE(d.name, u.department) AS department, u2.fullname AS technician
     FROM tickets t
     JOIN users u ON t.user_id = u.id
     LEFT JOIN departments d ON d.id = u.department_id
@@ -183,7 +183,7 @@ $cat_text       = ['hardware'=>'Hardware','software'=>'Software','network'=>'Net
                     <tr>
                         <th>Ticket No.</th>
                         <th>หัวข้อ</th>
-                        <th>ผู้แจ้ง / แผนก</th>
+                        <th>ผู้แจ้ง / กลุ่มสาระการเรียนรู้</th>
                         <th>ประเภท</th>
                         <th>ความเร่งด่วน</th>
                         <th>ช่างที่รับ</th>

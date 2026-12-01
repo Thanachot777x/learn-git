@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 // ตรวจจากเนื้อหาไฟล์จริง + whitelist extension
                 $ext  = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-                $mime = mime_content_type($file['tmp_name']);
+                $mime = detectImageMimeType($file['tmp_name']);
                 if (!in_array($ext, $allowed_ext) || !in_array($mime, $allowed_mime)) {
                     $error = 'ไฟล์รูปภาพต้องเป็น JPG, PNG, GIF หรือ WEBP เท่านั้น';
                 }

@@ -99,7 +99,7 @@ $zebraFill = ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'EAF1F8'
 $sheet1 = $spreadsheet->getActiveSheet();
 $sheet1->setTitle('รายการ Ticket');
 
-$headers = ['เลข Ticket', 'ผู้แจ้ง', 'แผนก', 'หัวข้อ', 'ประเภท', 'ความสำคัญ', 'สถานะ', 'ช่างที่ดูแล', 'สถานที่', 'วันที่แจ้ง', 'อัปเดตล่าสุด'];
+$headers = ['เลข Ticket', 'ผู้แจ้ง', 'กลุ่มสาระการเรียนรู้', 'หัวข้อ', 'ประเภท', 'ความสำคัญ', 'สถานะ', 'ช่างที่ดูแล', 'สถานที่', 'วันที่แจ้ง', 'อัปเดตล่าสุด'];
 $sheet1->fromArray($headers, null, 'A1');
 $sheet1->getStyle('A1:K1')->applyFromArray($headerStyle);
 $sheet1->getRowDimension(1)->setRowHeight(24);

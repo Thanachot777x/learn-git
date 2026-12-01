@@ -153,7 +153,7 @@ $s_text   = ['open' => 'รอดำเนินการ', 'in_progress' => '�
         <table class="table tbl mb-0">
             <thead>
                 <tr>
-                    <th>Ticket</th><th>หัวข้อ</th><th>ผู้แจ้ง / แผนก</th><th>ประเภท</th>
+                    <th>Ticket</th><th>หัวข้อ</th><th>ผู้แจ้ง / กลุ่มสาระการเรียนรู้</th><th>ประเภท</th>
                     <th>ความเร่งด่วน</th><th>วันที่แจ้ง</th><th></th>
                 </tr>
             </thead>
@@ -205,7 +205,7 @@ $s_text   = ['open' => 'รอดำเนินการ', 'in_progress' => '�
         <table class="table tbl mb-0">
             <thead>
                 <tr>
-                    <th>Ticket</th><th>หัวข้อ</th><th>ผู้แจ้ง / แผนก</th><th>ความเร่งด่วน</th>
+                    <th>Ticket</th><th>หัวข้อ</th><th>ผู้แจ้ง / กลุ่มสาระการเรียนรู้</th><th>ความเร่งด่วน</th>
                     <th>สถานะ</th><th>วันที่แจ้ง</th><th></th>
                 </tr>
             </thead>

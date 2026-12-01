@@ -83,10 +83,10 @@ $query = "
     SELECT
         t.*,
         u.fullname AS reporter_name,
-        d.name AS reporter_dept,
+        COALESCE(d.name, u.department) AS reporter_dept,
         u2.fullname AS tech_name,
-        dt.name AS device_type,
-        b.name AS building
+        COALESCE(dt.name, t.device_type) AS device_type,
+        COALESCE(b.name, t.building) AS building
     FROM tickets t
     JOIN users u ON t.user_id = u.id
     LEFT JOIN departments d ON d.id = u.department_id
@@ -211,7 +211,7 @@ $techs = $pdo->query("SELECT id, fullname FROM users WHERE role = 'technician' A
                 <thead>
                     <tr>
                         <th>เลข Ticket</th>
-                        <th>ผู้แจ้ง / แผนก</th>
+                        <th>ผู้แจ้ง / กลุ่มสาระการเรียนรู้</th>
                         <th>หัวข้อ / อุปกรณ์</th>
                         <th>สถานที่</th>
                         <th>ความสำคัญ</th>

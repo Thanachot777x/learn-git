@@ -16,7 +16,8 @@ $role_names = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IT Support Helpdesk</title>
+    <title>ระบบแจ้งซ่อมไอที — โรงเรียนบ้านครัว(ซิเมนต์ไทยสงเคราะห์)</title>
+    <link rel="icon" type="image/png" href="<?= BASE_URL ?>/assets/img/school-logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -55,12 +56,20 @@ $role_names = [
             border-bottom: 1px solid rgba(255,255,255,0.06);
         }
         .sidebar-logo .logo-icon {
-            width: 36px; height: 36px;
-            background: linear-gradient(135deg, #3b82f6, #2563eb);
-            border-radius: 10px;
+            width: 40px; height: 40px;
+            background: #ffffff;
+            border-radius: 50%;
+            padding: 2px;
             display: flex; align-items: center; justify-content: center;
-            color: #fff; font-size: 18px;
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+            flex-shrink: 0;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+        .sidebar-logo .logo-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
         }
         .sidebar-logo span { color: #f8fafc; font-size: 17px; font-weight: 700; letter-spacing: 0.5px; }
         .sidebar-section {
@@ -99,6 +108,7 @@ $role_names = [
             font-size: 13px; font-weight: 600;
             display: flex; align-items: center; justify-content: center;
             flex-shrink: 0;
+            overflow: hidden;
             box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
         }
         .sidebar-user-info { flex: 1; overflow: hidden; }
@@ -222,8 +232,11 @@ $role_names = [
 <!-- Sidebar -->
 <div class="sidebar" id="sidebar">
     <div class="sidebar-logo">
-        <div class="logo-icon"><i class="bi bi-pc-display"></i></div>
-        <span>HelpDesk</span>
+        <div class="logo-icon"><img src="<?= BASE_URL ?>/assets/img/school-logo.png" alt="โลโก้โรงเรียนบ้านครัวฯ"></div>
+        <div style="line-height:1.2;">
+            <span style="display:block; font-size:14px;">โรงเรียนบ้านครัวฯ</span>
+            <small style="color:#94a3b8; font-size:11px; font-weight:400;">ระบบแจ้งซ่อมไอที</small>
+        </div>
     </div>
     <div class="sidebar-menu">
         <?php if (isset($_SESSION['role'])): ?>
@@ -276,7 +289,7 @@ $role_names = [
 
             <a href="<?= BASE_URL ?>/admin/manage_departments.php"
                class="sidebar-item <?= $current_page==='manage_departments.php' ? 'active':'' ?>">
-                 กลุ่มสาระ
+                 กลุ่มสาระการเรียนรู้
             </a>
             <a href="<?= BASE_URL ?>/admin/manage_positions.php"
    class="sidebar-item <?= $current_page==='manage_positions.php' ? 'active':'' ?>">
@@ -289,6 +302,10 @@ $role_names = [
             <a href="<?= BASE_URL ?>/admin/manage_buildings.php"
                class="sidebar-item <?= $current_page==='manage_buildings.php' ? 'active':'' ?>">
                  จัดการข้อมูลอาคาร / ตึก
+            </a>
+            <a href="<?= BASE_URL ?>/admin/manage_notifications.php"
+               class="sidebar-item <?= $current_page==='manage_notifications.php' ? 'active':'' ?>">
+                 แจ้งเตือน LINE / Email
             </a>
             <a href="<?= BASE_URL ?>/teacher/profile.php"
                class="sidebar-item <?= $current_page==='profile.php' ? 'active':'' ?>">
@@ -305,9 +322,19 @@ $role_names = [
 
     <div class="sidebar-bottom">
         <?php if (isset($_SESSION['fullname'])): ?>
+        <?php
+            $sidebar_avatar = $_SESSION['avatar'] ?? null;
+            if ($sidebar_avatar === null && isset($_SESSION['user_id']) && isset($pdo)) {
+                $av_stmt = $pdo->prepare("SELECT avatar FROM users WHERE id = ? LIMIT 1");
+                $av_stmt->execute([$_SESSION['user_id']]);
+                $sidebar_avatar = $av_stmt->fetchColumn() ?: null;
+                $_SESSION['avatar'] = $sidebar_avatar;
+            }
+            $sidebar_initials = htmlspecialchars(mb_substr($_SESSION['fullname'], 0, 2, 'UTF-8'));
+        ?>
         <div class="sidebar-user">
             <div class="sidebar-avatar">
-                <?= mb_substr($_SESSION['fullname'], 0, 2, 'UTF-8') ?>
+                <?= function_exists('renderAvatarContent') ? renderAvatarContent($sidebar_avatar, $sidebar_initials) : $sidebar_initials ?>
             </div>
             <div class="sidebar-user-info">
                 <div class="sidebar-user-name"><?= htmlspecialchars($_SESSION['fullname']) ?></div>

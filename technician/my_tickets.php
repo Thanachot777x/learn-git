@@ -340,7 +340,7 @@ $total_all = array_sum($counts);
                 <tr>
                     <th>Ticket</th>
                     <th>หัวข้อ</th>
-                    <th>ผู้แจ้ง / แผนก</th>
+                    <th>ผู้แจ้ง / กลุ่มสาระการเรียนรู้</th>
                     <th>ประเภท</th>
                     <th>ความเร่งด่วน</th>
                     <th>สถานะ</th>

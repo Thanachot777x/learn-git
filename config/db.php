@@ -3,11 +3,17 @@
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/notifications.php';
 
-// คำนวณหา BASE_URL อัตโนมัติ
+// คำนวณหา BASE_URL อัตโนมัติ (รองรับทั้งโฮสต์จริงที่มี symlink และรันในโฟลเดอร์ย่อย)
 if (!defined('BASE_URL')) {
-    $script_dir = str_replace('\\', '/', dirname(__DIR__));
-    $doc_root   = str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? '');
-    $base_path  = str_replace($doc_root, '', $script_dir);
+    $raw_dir    = dirname(__DIR__);
+    $raw_root   = $_SERVER['DOCUMENT_ROOT'] ?? '';
+    $script_dir = str_replace('\\', '/', realpath($raw_dir) ?: $raw_dir);
+    $doc_root   = $raw_root !== '' ? rtrim(str_replace('\\', '/', realpath($raw_root) ?: $raw_root), '/') : '';
+    if ($doc_root !== '' && strpos($script_dir, $doc_root) === 0) {
+        $base_path = substr($script_dir, strlen($doc_root));
+    } else {
+        $base_path = '';
+    }
     define('BASE_URL', rtrim($base_path, '/'));
 }
 

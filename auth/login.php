@@ -31,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['username'] = $user['username'];
             $_SESSION['fullname'] = $user['fullname'];
             $_SESSION['role']     = $user['role'];
+            $_SESSION['avatar']   = $user['avatar'] ?? null;
 
             header("Location: " . BASE_URL . "/" . $user['role'] . "/dashboard.php");
             exit();
@@ -45,7 +46,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เข้าสู่ระบบ - IT Support Helpdesk</title>
+    <title>เข้าสู่ระบบ - ระบบแจ้งซ่อมไอที โรงเรียนบ้านครัว(ซิเมนต์ไทยสงเคราะห์)</title>
+    <link rel="icon" type="image/png" href="<?= BASE_URL ?>/assets/img/school-logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -81,16 +83,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         .login-header .logo-badge {
-            width: 56px;
-            height: 56px;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 14px;
+            width: 78px;
+            height: 78px;
+            background: #ffffff;
+            border-radius: 50%;
+            padding: 4px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 26px;
-            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
             margin-bottom: 12px;
+            overflow: hidden;
+        }
+        .login-header .logo-badge img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
         }
 
         .login-header h4 {
@@ -106,19 +115,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         .login-clock {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
             margin-top: 12px;
-            padding-top: 12px;
-            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 5px 14px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 999px;
             font-size: 12px;
-        }
-        .login-clock .lc-time {
-            font-size: 15px;
-            font-weight: 600;
-        }
-        .login-clock .lc-date {
-            margin-top: 2px;
-            font-size: 11px;
-            opacity: 0.8;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.95);
         }
 
         .card-body {
@@ -188,14 +196,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="login-card">
     <div class="login-header">
         <div class="logo-badge">
-            <i class="bi bi-pc-display"></i>
+            <img src="<?= BASE_URL ?>/assets/img/school-logo.png" alt="โลโก้โรงเรียนบ้านครัว(ซิเมนต์ไทยสงเคราะห์)">
         </div>
-        <h3>School Computer and Equipment Repair System </h3>
+        <h3>โรงเรียนบ้านครัว(ซิเมนต์ไทยสงเคราะห์)</h3>
         <p>ระบบแจ้งซ่อมคอมพิวเตอร์และอุปกรณ์ออนไลน์ภายในโรงเรียน</p>
         <div class="login-clock">
-            <div class="lc-time"><i class="bi bi-clock"></i> <span id="loginTime">--:--:--</span> น.</div>
-            <div class="lc-date" id="loginDate"></div>
-            
+            <i class="bi bi-calendar3"></i>
+            <span id="loginDate"></span>
+            <span style="opacity:0.65;">•</span>
+            <span id="loginTime">--:--</span> น.
         </div>
     </div>
     <div class="card-body">
@@ -241,21 +250,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-// แสดงเวลา/วันที่แบบไทย real-time บนหน้า login
+// แสดงวันที่/เวลาแบบย่อบรรทัดเดียวบนหน้า login (ไม่แสดงวินาที)
 function updateLoginClock() {
     const now = new Date();
     const timeEl = document.getElementById('loginTime');
     const dateEl = document.getElementById('loginDate');
     if (!timeEl || !dateEl) return;
     timeEl.textContent = new Intl.DateTimeFormat('th-TH', {
-        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        hour: '2-digit', minute: '2-digit', hour12: false
     }).format(now);
     dateEl.textContent = new Intl.DateTimeFormat('th-TH', {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'
     }).format(now);
 }
 updateLoginClock();
-setInterval(updateLoginClock, 1000);
+setInterval(updateLoginClock, 15000);
 
 function togglePwd(inputId, btn) {
     const input = document.getElementById(inputId);

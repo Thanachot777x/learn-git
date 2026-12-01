@@ -61,8 +61,8 @@ $stmt = $pdo->prepare("
     SELECT
         t.*,
         u.fullname AS employee_name,
-        dt.name AS device_type,
-        b.name AS building
+        COALESCE(dt.name, t.device_type) AS device_type,
+        COALESCE(b.name, t.building) AS building
     FROM tickets t
     LEFT JOIN users u ON t.user_id = u.id
     LEFT JOIN device_types dt ON dt.id = t.device_type_id
@@ -106,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $file_tmp  = $_FILES['image']['tmp_name'];
         $file_ext  = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
         $file_size = $_FILES['image']['size'];
-        $file_mime = mime_content_type($file_tmp);
+        $file_mime = detectImageMimeType($file_tmp);
 
         if (!in_array($file_ext, $allowed_ext) || !in_array($file_mime, $allowed_mime)) {
             $errors[] = "ไฟล์ต้องเป็นรูปภาพเท่านั้น (jpg, png, gif, webp)";

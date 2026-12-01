@@ -13,13 +13,11 @@ if (!$ticket_id) {
 // ตรวจว่าตาราง tickets มีคอลัมน์ประเภทอุปกรณ์แบบไหน (กัน error Unknown column)
 $ticket_cols = $pdo->query("SHOW COLUMNS FROM tickets")->fetchAll(PDO::FETCH_COLUMN);
 
-$deviceSelect = "NULL AS device_type_name";
+$deviceSelect = "t.device_type AS device_type_name";
 $deviceJoin   = "";
 if (in_array('device_type_id', $ticket_cols, true)) {
-    $deviceSelect = "dt.name AS device_type_name";
+    $deviceSelect = "COALESCE(dt.name, t.device_type) AS device_type_name";
     $deviceJoin   = "LEFT JOIN device_types dt ON t.device_type_id = dt.id";
-} elseif (in_array('device_type', $ticket_cols, true)) {
-    $deviceSelect = "t.device_type AS device_type_name";
 }
 
 // ดึงรายละเอียด Ticket
@@ -27,15 +25,19 @@ $stmt = $pdo->prepare("
     SELECT t.*,
            reporter.fullname AS reporter_name,
            reporter.email AS reporter_email,
+           reporter.avatar AS reporter_avatar,
            tech.fullname AS tech_name,
            tech.email AS tech_email,
-           NULL AS reporter_dept,
-           NULL AS tech_dept,
-           b.name AS building_name,
+           tech.avatar AS tech_avatar,
+           COALESCE(rd.name, reporter.department) AS reporter_dept,
+           COALESCE(td.name, tech.department) AS tech_dept,
+           COALESCE(b.name, t.building) AS building_name,
            $deviceSelect
     FROM tickets t
     JOIN users reporter ON t.user_id = reporter.id
+    LEFT JOIN departments rd ON reporter.department_id = rd.id
     LEFT JOIN users tech ON t.assigned_to = tech.id
+    LEFT JOIN departments td ON tech.department_id = td.id
     LEFT JOIN buildings b ON t.building_id = b.id
     $deviceJoin
     WHERE t.id = ?
@@ -335,12 +337,12 @@ $pr = $priority_badge[$ticket['priority']] ?? $priority_badge['medium'];
 
             <?php if (!empty($ticket['tech_name'])): ?>
                 <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width:44px; height:44px; font-size:18px;">
-                        <?= htmlspecialchars(mb_substr($ticket['tech_name'], 0, 1, 'UTF-8')) ?>
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold overflow-hidden" style="width:44px; height:44px; font-size:18px; flex-shrink:0;">
+                        <?= renderAvatarContent($ticket['tech_avatar'] ?? null, htmlspecialchars(mb_substr($ticket['tech_name'], 0, 1, 'UTF-8'))) ?>
                     </div>
                     <div>
                         <div class="fw-bold text-dark"><?= htmlspecialchars($ticket['tech_name']) ?></div>
-                        <div class="text-muted small"><?= htmlspecialchars(($ticket['tech_dept'] ?? '') ?: 'แผนก IT Support') ?></div>
+                        <div class="text-muted small"><?= htmlspecialchars(($ticket['tech_dept'] ?? '') ?: 'ผู้ดูแลระบบซ่อมบำรุง') ?></div>
                         <?php if (!empty($ticket['tech_email'])): ?>
                             <div class="text-primary small mt-1"><i class="bi bi-envelope me-1"></i><?= htmlspecialchars($ticket['tech_email']) ?></div>
                         <?php endif; ?>
@@ -348,7 +350,7 @@ $pr = $priority_badge[$ticket['priority']] ?? $priority_badge['medium'];
                 </div>
             <?php else: ?>
                 <div class="text-muted text-center py-3 small">
-                    <i class="bi bi-hourglass me-1"></i> อยู่ในระหว่างรอผู้จัดการมอบหมายช่าง
+                    <i class="bi bi-hourglass me-1"></i> อยู่ในระหว่างรอผู้ดูแลระบบมอบหมายผู้รับผิดชอบ
                 </div>
             <?php endif; ?>
         </div>

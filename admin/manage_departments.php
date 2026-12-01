@@ -10,60 +10,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrfToken();
 }
 
-// เพิ่มแผนก
+// เพิ่มกลุ่มสาระการเรียนรู้
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_dept'])) {
     $name = trim($_POST['name'] ?? '');
     if (empty($name)) {
-        $error = 'กรุณากรอกชื่อแผนก';
+        $error = 'กรุณากรอกชื่อกลุ่มสาระการเรียนรู้';
     } else {
         $check = $pdo->prepare("SELECT COUNT(*) FROM departments WHERE name = ?");
         $check->execute([$name]);
         if ($check->fetchColumn() > 0) {
-            $error = "แผนก '{$name}' มีอยู่แล้ว";
+            $error = "กลุ่มสาระการเรียนรู้ '{$name}' มีอยู่แล้ว";
         } else {
             $pdo->prepare("INSERT INTO departments (name) VALUES (?)")->execute([$name]);
-            $success = "เพิ่มแผนก '{$name}' เรียบร้อยแล้ว";
+            $success = "เพิ่มกลุ่มสาระการเรียนรู้ '{$name}' เรียบร้อยแล้ว";
         }
     }
 }
 
-// แก้ไขแผนก
+// แก้ไขกลุ่มสาระการเรียนรู้
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edit_dept'])) {
     $id   = (int) $_POST['id'];
     $name = trim($_POST['name'] ?? '');
     if (empty($name)) {
-        $error = 'กรุณากรอกชื่อแผนก';
+        $error = 'กรุณากรอกชื่อกลุ่มสาระการเรียนรู้';
     } else {
         $check = $pdo->prepare("SELECT COUNT(*) FROM departments WHERE name = ? AND id != ?");
         $check->execute([$name, $id]);
         if ($check->fetchColumn() > 0) {
-            $error = "แผนก '{$name}' มีอยู่แล้ว";
+            $error = "กลุ่มสาระการเรียนรู้ '{$name}' มีอยู่แล้ว";
         } else {
             $pdo->prepare("UPDATE departments SET name = ? WHERE id = ?")->execute([$name, $id]);
-            $success = 'แก้ไขแผนกเรียบร้อยแล้ว';
+            $success = 'แก้ไขกลุ่มสาระการเรียนรู้เรียบร้อยแล้ว';
         }
     }
 }
 
-// ลบแผนก
+// ลบกลุ่มสาระการเรียนรู้
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_dept'])) {
     $id = (int) $_POST['id'];
 
-    // ดึงชื่อแผนกจาก id ก่อน เพราะตาราง users เก็บเป็นชื่อแผนก (varchar) ไม่ใช่ id
+    // ดึงชื่อกลุ่มสาระการเรียนรู้จาก id ก่อน
     $deptRow = $pdo->prepare("SELECT name FROM departments WHERE id = ?");
     $deptRow->execute([$id]);
     $deptName = $deptRow->fetchColumn();
 
-    // เช็คก่อนว่ามีผู้ใช้งานอยู่ในแผนกนี้กี่คน (เทียบด้วยชื่อแผนก)
-    $check = $pdo->prepare("SELECT COUNT(*) FROM users WHERE department = ?");
-    $check->execute([$deptName]);
+    // เช็คก่อนว่ามีผู้ใช้งานอยู่ในกลุ่มสาระการเรียนรู้นี้กี่คน
+    $check = $pdo->prepare("SELECT COUNT(*) FROM users WHERE department = ? OR department_id = ?");
+    $check->execute([$deptName, $id]);
     $userCount = $check->fetchColumn();
 
     if ($userCount > 0) {
-        $error = "ไม่สามารถลบแผนกนี้ได้ เนื่องจากมีผู้ใช้งานอยู่ {$userCount} คน กรุณาย้ายผู้ใช้งานออกก่อน";
+        $error = "ไม่สามารถลบกลุ่มสาระการเรียนรู้นี้ได้ เนื่องจากมีผู้ใช้งานอยู่ {$userCount} คน กรุณาย้ายผู้ใช้งานออกก่อน";
     } else {
         $pdo->prepare("DELETE FROM departments WHERE id = ?")->execute([$id]);
-        $success = 'ลบแผนกเรียบร้อยแล้ว';
+        $success = 'ลบกลุ่มสาระการเรียนรู้เรียบร้อยแล้ว';
     }
 }
 
@@ -90,7 +90,7 @@ tr:hover td { background: #f9fafb; }
 .alert-err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 16px; font-size: 13px; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
 </style>
 
-<p class="page-title">กลุ่มสาระ</p>
+<p class="page-title">กลุ่มสาระการเรียนรู้</p>
 
 <?php if ($success): ?>
 <div class="alert-ok"><i class="bi bi-check-circle"></i><?= htmlspecialchars($success) ?></div>
@@ -100,7 +100,7 @@ tr:hover td { background: #f9fafb; }
 <?php endif; ?>
 
 <button class="btn-add" data-bs-toggle="modal" data-bs-target="#modalAddDept">
-    <i class="bi bi-plus-circle"></i> เพิ่มแผนก
+    <i class="bi bi-plus-circle"></i> เพิ่มกลุ่มสาระการเรียนรู้
 </button>
 
 <div class="section-card">
@@ -108,7 +108,7 @@ tr:hover td { background: #f9fafb; }
         <thead>
             <tr>
                 <th style="width:100px;">ลำดับ</th>
-                <th style="text-align:left;">ชื่อแผนก</th>
+                <th style="text-align:left;">ชื่อกลุ่มสาระการเรียนรู้</th>
                 <th style="width:100px;">แก้ไข</th>
                 <th style="width:100px;">ลบ</th>
             </tr>
@@ -128,7 +128,7 @@ tr:hover td { background: #f9fafb; }
                     </button>
                 </td>
                 <td>
-                    <form method="POST" style="display:inline;" onsubmit="return confirm('ยืนยันลบแผนก \'<?= htmlspecialchars($d['name'], ENT_QUOTES) ?>\'?')">
+                    <form method="POST" style="display:inline;" onsubmit="return confirm('ยืนยันลบกลุ่มสาระการเรียนรู้ \'<?= htmlspecialchars($d['name'], ENT_QUOTES) ?>\'?')">
                         <?= csrfInput() ?>
                         <input type="hidden" name="id" value="<?= $d['id'] ?>">
                         <button type="submit" name="delete_dept" class="btn-del" title="ลบ">
@@ -139,27 +139,27 @@ tr:hover td { background: #f9fafb; }
             </tr>
             <?php endforeach; ?>
             <?php if (empty($departments)): ?>
-            <tr><td colspan="4" style="color:#9ca3af; padding:2rem;">ไม่มีข้อมูลแผนก</td></tr>
+            <tr><td colspan="4" style="color:#9ca3af; padding:2rem;">ไม่มีข้อมูลกลุ่มสาระการเรียนรู้</td></tr>
             <?php endif; ?>
         </tbody>
     </table>
 </div>
 
-<!-- Modal เพิ่มแผนก -->
+<!-- Modal เพิ่มกลุ่มสาระการเรียนรู้ -->
 <div class="modal fade" id="modalAddDept" tabindex="-1">
     <div class="modal-dialog modal-sm">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" style="font-size:15px; font-weight:500;">
-                    <i class="bi bi-plus-circle me-2"></i>เพิ่มแผนก
+                    <i class="bi bi-plus-circle me-2"></i>เพิ่มกลุ่มสาระการเรียนรู้
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST">
                 <?= csrfInput() ?>
                 <div class="modal-body">
-                    <label class="form-label" style="font-size:13px;">ชื่อแผนก</label>
-                    <input type="text" name="name" class="form-control" required placeholder="กรอกชื่อแผนก">
+                    <label class="form-label" style="font-size:13px;">ชื่อกลุ่มสาระการเรียนรู้</label>
+                    <input type="text" name="name" class="form-control" required placeholder="กรอกชื่อกลุ่มสาระการเรียนรู้">
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
@@ -170,13 +170,13 @@ tr:hover td { background: #f9fafb; }
     </div>
 </div>
 
-<!-- Modal แก้ไขแผนก -->
+<!-- Modal แก้ไขกลุ่มสาระการเรียนรู้ -->
 <div class="modal fade" id="modalEditDept" tabindex="-1">
     <div class="modal-dialog modal-sm">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" style="font-size:15px; font-weight:500;">
-                    <i class="bi bi-pencil-fill me-2"></i>แก้ไขแผนก
+                    <i class="bi bi-pencil-fill me-2"></i>แก้ไขกลุ่มสาระการเรียนรู้
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -184,7 +184,7 @@ tr:hover td { background: #f9fafb; }
                 <?= csrfInput() ?>
                 <div class="modal-body">
                     <input type="hidden" name="id" id="editDeptId">
-                    <label class="form-label" style="font-size:13px;">ชื่อแผนก</label>
+                    <label class="form-label" style="font-size:13px;">ชื่อกลุ่มสาระการเรียนรู้</label>
                     <input type="text" name="name" id="editDeptName" class="form-control" required>
                 </div>
                 <div class="modal-footer">

@@ -16,11 +16,14 @@ $stmt = $pdo->prepare("
         t.*,
         reporter.fullname AS reporter_name,
         reporter.email    AS reporter_email,
-        d.name            AS reporter_dept,
-        b.name            AS building,
+        reporter.avatar   AS reporter_avatar,
+        COALESCE(d.name, reporter.department) AS reporter_dept,
+        COALESCE(b.name, t.building)          AS building,
+        COALESCE(dt.name, t.device_type)      AS device_type,
         tech.fullname     AS tech_name,
         tech.email        AS tech_email,
-        td.name           AS tech_dept
+        tech.avatar       AS tech_avatar,
+        COALESCE(td.name, tech.department)    AS tech_dept
     FROM tickets t
     LEFT JOIN users reporter
         ON reporter.id = t.user_id
@@ -28,6 +31,8 @@ $stmt = $pdo->prepare("
         ON d.id = reporter.department_id
     LEFT JOIN buildings b
         ON b.id = t.building_id
+    LEFT JOIN device_types dt
+        ON dt.id = t.device_type_id
     LEFT JOIN users tech
         ON tech.id = t.assigned_to
     LEFT JOIN departments td
@@ -331,8 +336,8 @@ $pr = $priority_badge[$ticket['priority']] ?? $priority_badge['medium'];
         <div class="ticket-card mb-4">
             <h6 class="fw-bold text-dark border-bottom pb-2 mb-3"><i class="bi bi-person-badge text-primary me-2"></i>ผู้แจ้ง</h6>
             <div class="d-flex align-items-center gap-3">
-                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width:44px; height:44px; font-size:18px;">
-                    <?= mb_substr($ticket['reporter_name'], 0, 1, 'UTF-8') ?>
+                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold overflow-hidden" style="width:44px; height:44px; font-size:18px; flex-shrink:0;">
+                    <?= renderAvatarContent($ticket['reporter_avatar'] ?? null, htmlspecialchars(mb_substr($ticket['reporter_name'], 0, 1, 'UTF-8'))) ?>
                 </div>
                 <div>
                     <div class="fw-bold text-dark"><?= htmlspecialchars($ticket['reporter_name']) ?></div>
@@ -350,8 +355,8 @@ $pr = $priority_badge[$ticket['priority']] ?? $priority_badge['medium'];
 
             <?php if (!empty($ticket['tech_name'])): ?>
                 <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width:44px; height:44px; font-size:18px;">
-                        <?= mb_substr($ticket['tech_name'], 0, 1, 'UTF-8') ?>
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold overflow-hidden" style="width:44px; height:44px; font-size:18px; flex-shrink:0;">
+                        <?= renderAvatarContent($ticket['tech_avatar'] ?? null, htmlspecialchars(mb_substr($ticket['tech_name'], 0, 1, 'UTF-8'))) ?>
                     </div>
                     <div>
                         <div class="fw-bold text-dark"><?= htmlspecialchars($ticket['tech_name']) ?></div>
