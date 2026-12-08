@@ -202,7 +202,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="logo-badge">
             <img src="<?= BASE_URL ?>/assets/img/school-logo.png" alt="โลโก้โรงเรียนบ้านครัว(ซิเมนต์ไทยสงเคราะห์)">
         </div>
-        <h3>โรงเรียนบ้านครัว(ซิเมนต์ไทยสงเคราะห์)</h3>
+        <h5>โรงเรียนบ้านครัว(ซิเมนต์ไทยสงเคราะห์)</h5>
         <p>ระบบแจ้งซ่อมคอมพิวเตอร์และอุปกรณ์ออนไลน์ภายในโรงเรียน</p>
         <div class="login-clock">
             <i class="bi bi-calendar3"></i>
